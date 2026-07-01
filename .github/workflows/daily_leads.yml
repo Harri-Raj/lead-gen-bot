@@ -1,0 +1,40 @@
+name: Daily Lead Generation
+
+on:
+  schedule:
+    # 09:00 UTC daily (adjust to your preferred time)
+    - cron: "0 9 * * *"
+  workflow_dispatch: {}   # lets you trigger it manually from the Actions tab
+
+permissions:
+  contents: write   # needed to commit the updated dedup DB / CSV back to the repo
+
+jobs:
+  run-lead-gen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run lead generation
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GOOGLE_SHEETS_CREDS_JSON: ${{ secrets.GOOGLE_SHEETS_CREDS_JSON }}
+          SHEET_ID: ${{ secrets.SHEET_ID }}
+          QUERIES_PER_DAY: "8"
+        run: python src/main.py
+
+      - name: Commit updated state back to repo
+        run: |
+          git config user.name "lead-gen-bot"
+          git config user.email "actions@github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "Daily lead run: $(date -u +%Y-%m-%d)"
+          git push
