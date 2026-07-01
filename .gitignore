@@ -1,4 +1,14 @@
+# Secrets
 .env
+
+# Python
 .venv/
 __pycache__/
 *.pyc
+
+# Generated data
+data/*.csv
+data/*.db
+
+# VS Code
+.vscode/
